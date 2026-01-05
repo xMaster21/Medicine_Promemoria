@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Promemoria Medicine</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f2f2f7;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      font-size: 16px;
+    }
+    button {
+      background: #34c759;
+      color: white;
+      border: none;
+      border-radius: 8px;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      background: white;
+      padding: 12px;
+      margin-top: 8px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .elimina-btn {
+      background: #ff3b30;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>💊 Medicine</h1>
+
+<input id="nome" placeholder="Nome medicina">
+<input id="dose" placeholder="Dose (es. 1 compressa)">
+<input id="ora" type="time">
+
+<button onclick="aggiungi()">Aggiungi promemoria</button>
+
+<ul id="lista"></ul>
+
+<script>
+  if ("Notification" in window) {
+    Notification.requestPermission();
+  }
+
+  let medicine = JSON.parse(localStorage.getItem("medicine")) || [];
+
+  function salva() {
+    localStorage.setItem("medicine", JSON.stringify(medicine));
+  }
+
+  function mostra() {
+    const lista = document.getElementById("lista");
+    lista.innerHTML = "";
+    medicine.forEach((m, index) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<div>
+                        <strong>${m.nome}</strong><br>
+                        Dose: ${m.dose}<br>
+                        ⏰ Ore ${m.ora}
+                      </div>
+                      <div class="elimina-btn" onclick="elimina(${index})">Elimina</div>`;
+      lista.appendChild(li);
+    });
+  }
+
+  function aggiungi() {
+    const nome = document.getElementById("nome").value;
+    const dose = document.getElementById("dose").value;
+    const ora = document.getElementById("ora").value;
+    if (!nome || !dose || !ora) return;
+
+    const m = { nome, dose, ora };
+    medicine.push(m);
+    salva();
+    mostra();
+    pianificaNotifica(m);
+  }
+
+  function elimina(index) {
+    medicine.splice(index, 1);
+    salva();
+    mostra();
+  }
+
+  function pianificaNotifica(m) {
+    function programma() {
+      const now = new Date();
+      const [h, min] = m.ora.split(":");
+      let time = new Date();
+      time.setHours(h, min, 0, 0);
+      if (time < now) time.setDate(time.getDate() + 1);
+
+      setTimeout(() => {
+        new Notification("💊 È ora della medicina", {
+          body: `${m.nome} – ${m.dose}`
+        });
+        programma(); // ripete ogni giorno
+      }, time - now);
+    }
+    programma();
+  }
+
+  mostra();
+</script>
+
+</body>
+</html>
